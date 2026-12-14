@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>团子的日常 · 离线试玩</title>
+<style>
+:root{--ink:#412439;--paper:#fffbef;--shadow:#6f4253;--soft:#835968;--red:#e94a60;--line:#e7d1bb}
+*{box-sizing:border-box}
+body{margin:0;background-color:#f5e8d8;background-image:radial-gradient(#e6cdb6 1px,transparent 1px);background-size:16px 16px;
+color:var(--ink);font-family:-apple-system,"PingFang SC",sans-serif;min-height:100svh;display:grid;place-items:center;padding:22px 14px}
+main{width:min(456px,100%);border:2px solid var(--ink);background:var(--paper);border-radius:20px;box-shadow:0 5px var(--shadow),0 12px 36px #60352914;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:19px 23px 14px}
+h1{margin:0;font-size:24px;letter-spacing:.04em}small{font-size:12px;color:var(--soft);display:block;font-weight:500;letter-spacing:.03em;margin-top:3px}
+#love{font:bold 17px ui-monospace,monospace;display:flex;align-items:center;gap:8px}
+#love svg{width:21px;fill:var(--red)}
+figure{position:relative;display:grid;place-items:center;margin:0 15px;background:linear-gradient(#fff1cd 0% 80%,#f8dfaf 80%);border-radius:12px;overflow:hidden;border:1px solid #edd4a4}
+figure:before{content:"";position:absolute;width:50%;height:6%;bottom:6%;background:#71323e25;border-radius:100%}
+canvas{display:block;position:relative;width:min(76%,280px);height:auto;touch-action:none;margin:-10px 0 12px;image-rendering:pixelated}
+#say{position:absolute;top:17px;left:50%;transform:translateX(-50%);border:2px solid var(--ink);border-radius:13px;background:#fffef8;padding:7px 14px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
+#say:empty{display:none}#say:after{content:"";position:absolute;bottom:-6px;left:39%;width:8px;height:8px;background:#fffef8;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.stats{display:flex;gap:16px;margin:16px 23px}
+.stat{flex:1;font-size:13px;font-weight:600}
+b{float:right;font:600 14px ui-monospace,monospace}
+.track{height:9px;border:1px solid #e0cbb4;background:#f2e7d4;border-radius:9px;overflow:hidden;margin-top:7px}
+.track i{display:block;height:100%;background:#f39853;border-radius:8px;transition:width .3s}
+#energy{background:#24a799}#joy{background:#ec6579}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:20px 14px 15px}
+button{appearance:none;font-size:13px;font-family:inherit;color:var(--ink);font-weight:600;border-radius:9px;border:1.5px solid var(--ink);box-shadow:0 3px var(--ink);padding:8px 0;background:#fff6dd;cursor:pointer}
+button:hover:enabled{background:#ffdb91}button:active:enabled{transform:translateY(3px);box-shadow:none}
+button:disabled{color:#957c75;background:#f2e9dd;box-shadow:0 3px #cfbca6;border-color:#cfbca6;cursor:default}
+button svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 5px}
+footer{margin:20px 18px 16px;font-size:12px;color:var(--soft);line-height:1.8;text-align:center}
+#progress{font-weight:650;color:#783341}
+@media(max-height:690px){canvas{width:min(63%,228px)}header{padding:12px 18px}.stats{margin:12px 18px}nav{margin-top:13px}footer{margin:14px 12px}body{padding:10px}}
+</style>
+<main>
+<header><h1>团子<small id="mood">初相识 · 很自在</small></h1><div id="love" aria-label="亲密度"><svg viewBox="0 0 11 10"><path d="M1 0H4V1H5V2H6V1H7V0H10V1H11V5H10V6H9V7H8V8H7V9H6V10H5V9H4V8H3V7H2V6H1V5H0V1H1Z"/></svg><span id="bond"></span></div></header>
+<figure><canvas width="240" height="264" aria-label="把鼠标移到团子身上或按住空格键，单击摸头。"></canvas><span id="say" role="status"></span></figure>
+<section class="stats" aria-label="团子的状态">
+<div class="stat">饱腹<b id="foodN"></b><div class="track"><i id="food"></i></div></div>
+<div class="stat">精力<b id="energyN"></b><div class="track"><i id="energy"></i></div></div>
+<div class="stat">开心<b id="joyN"></b><div class="track"><i id="joy"></i></div></div>
+</section>
+<nav aria-label="陪团子玩">
+<button id="pet"><svg viewBox="0 0 24 24"><path fill="#f48988" d="M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z"/></svg>摸头</button>
+<button id="feed"><svg viewBox="0 0 24 24"><path fill="#ffbf67" d="M9 20C4 25 0 19 4 16 0 13 4 8 8 11L15 4C19-1 25 5 20 8 25 11 20 17 17 13Z"/></svg>喂食</button>
+<button id="ball"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#66d5c1"/><path d="M5 5Q9 16 19 19M5 19Q16 16 19 5"/></svg>玩球</button>
+<button id="rest"><svg viewBox="0 0 24 24"><path fill="#bda2ec" d="M13 2A10 10 0 1 0 22 14A9 9 0 0 1 13 2Z"/><path d="M18 3V8M15.5 5.5H20.5"/></svg><span id="sleepLabel">小睡</span></button>
+<button id="highFive" disabled><svg viewBox="0 0 24 24"><path d="M6 14Q12 5 18 14C24 21 17 22 12 20C7 22 0 21 6 14Z" fill="#ffc374"/><ellipse cx="4" cy="9" rx="2" ry="2.5"/><ellipse cx="9" cy="5" rx="2" ry="2.5"/><ellipse cx="15" cy="5" rx="2" ry="2.5"/><ellipse cx="20" cy="9" rx="2" ry="2.5"/></svg>击掌</button>
+</nav>
+<footer><div id="progress"></div>悬停打招呼，单击摸头。<span id="save">试玩进度仅保存在此浏览器。</span></footer>
+</main>
+<script>
+
+const calm=__CALM__,happy=__HAPPY__,fade=__FADE__,frames=__FRAMES__;
+const dog=document.querySelector('canvas'),ctx=dog.getContext('2d',{willReadFrequently:true}),img=new Image();
+let phase='idle',start=0,prev=-1,pointing=false,space=false,pose=0,releaseIndex=0;
+const elapsed=now=>Math.max(0,Math.floor((now-start)*0.03));
+function change(next,now){phase=next;start=now}
+function react(){
+ const now=performance.now(),active=pointing||space;
+ autoAt=now+22000
+ if(active && autoClip){current='';autoClip=false;$('say').textContent=''}
+ if(current)return;
+ if(active && phase==='idle'){pose=0;change('greet',now)}
+ else if(active && phase==='fade'){
+   releaseIndex=Math.min(elapsed(now),fade[pose].length-1);
+   change('return',now);
+ }else if(!active && phase==='greet')change('fade',now);
+ else if(!active && phase==='return')change('fade',now-Math.max(0,releaseIndex-elapsed(now))/0.03);
+}
+function sample(e){
+ const r=dog.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*240/r.width),y=Math.floor((e.clientY-r.top)*264/r.height);
+ pointing=x>=0&&x<240&&y>=0&&y<264&&ctx.getImageData(x,y,1,1).data[3]>90;
+ dog.style.cursor=pointing?'pointer':'default';react()
+}
+dog.onpointermove=sample;dog.onpointerdown=sample;dog.onpointerleave=()=>{pointing=false;react()};
+dog.onpointerup=e=>{if(e.pointerType!=='mouse'){pointing=false;react()}};
+window.onkeydown=e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){space=true;e.preventDefault();react()}};
+window.onkeyup=e=>{if(e.code==='Space'){space=false;react()}};
+window.onblur=()=>{pointing=false;space=false;react()};
+const clips=__CLIPS__, $=id=>document.getElementById(id);
+const storeKey='tuanzi.preview.v5',state={food:65,energy:82,joy:72,bond:0};
+try{
+ const data=JSON.parse(localStorage.getItem(storeKey));
+ if(data)for(const k in state)if(Number.isFinite(data[k]))state[k]=Math.min(100,Math.max(0,data[k]))
+}catch{}
+let autoClip=false,current='',since=0,noticeUntil=0,updateTime=0,saveTime=0,autoAt=22000;
+function save(){
+ try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{$('save').textContent='本次进度只在页面打开时有效。'}
+}
+function meters(){
+ for(const k of Object.keys(state))state[k]=Math.min(100,Math.max(0,state[k]))
+ for(const k of ['food','energy','joy']){
+   $(k+'N').textContent=Math.round(state[k]);$(k).style.width=state[k]+'%'
+ }
+ $('bond').textContent=state.bond+' / 100';
+ const rank=state.bond>=60?'形影不离':state.bond>=30?'好搭档':state.bond>=10?'好朋友':'初相识'
+ const mood=current==='rest'?'睡梦中':state.energy<25?'有点困':state.food<30?'肚子饿了':state.joy<45?'想找你玩':state.joy>85?'超开心':'很自在'
+ $('mood').textContent=rank+' · '+mood
+ $('progress').textContent=state.bond<10?'再攒 '+(10-state.bond)+' 点亲密度，就能学会击掌。':'团子已经学会击掌啦！'
+ $('highFive').disabled=state.bond<10;
+ $('sleepLabel').textContent=current==='rest'?'叫醒':'小睡'
+}
+function startClip(name,message=''){
+ const now=performance.now()
+ autoClip=false;since=now;current=name;change('idle',now);autoAt=now+26000
+ $('say').textContent=message;noticeUntil=now+1900;meters()
+}
+function act(name){
+ const was=state.bond
+ if(current==='rest'&&(name==='pet'||name==='rest')) {startClip('wake','睡醒啦！');save();return}
+ let message=''
+ if(name==='pet'){state.joy+=6;state.bond+=2;message=was>=10?'最喜欢你啦！':'好舒服呀'}
+ if(name==='feed'){
+   if(state.food>=95){startClip('tilt','肚子饱饱啦');return}
+   state.food+=24;state.joy+=4;state.energy+=3;state.bond+=3;message='咔嚓，真香！'
+ }
+ if(name==='ball'){
+   if(state.energy<12){startClip('lie','先睡一会儿吧');return}
+   if(state.food<6){startClip('tilt','想吃块饼干');return}
+   state.joy+=14;state.energy-=12;state.food-=6;state.bond+=5;message='球来了！'
+ }
+ if(name==='rest')message='打个小盹…'
+ if(name==='highFive'){
+   if(was<10)return;
+   state.joy+=5;state.bond+=2;message='啪！击掌！'
+ }
+ if(was<10&&state.bond>=10)message='学会击掌啦！'
+ startClip(name,message);save()
+}
+for(const name of ['pet','feed','ball','rest','highFive'])$(name).onclick=()=>act(name)
+dog.onclick=e=>{if(e.detail>1)return;if(dog.style.cursor==='pointer'||e.detail===0)act('pet')}
+dog.ondblclick=()=>startClip('jump')
+function activity(now){
+ if(!updateTime) {updateTime=now;saveTime=now;autoAt=now+22000}
+ if(now-updateTime>=500){
+   const dt=Math.min(1.5,(now-updateTime)/1000),nap=current==='rest';updateTime=now
+   state.energy+=nap?dt*1.8:-dt/480;state.food-=dt/(nap?900:360);if(!nap)state.joy-=dt/(state.food<25?180:720)
+   meters()
+   if(now-saveTime>10000){saveTime=now;save()}
+ }
+ if(current==='ball' && now-since>550 && now-since<1350) $('say').style.visibility='hidden'
+ else $('say').style.visibility='visible'
+ if(now>=noticeUntil&&$('say').textContent)$('say').textContent=''
+ if(!current&&phase==='idle'&&now>=autoAt){
+   const hour=new Date().getHours(),night=hour<7||hour>=22
+   const options=night?['wake','lie','sit','tilt']:['wake','wave','jump','sit','tilt']
+   const choice=state.energy<22?'lie':state.food<28?'tilt':options[Math.floor(Math.random()*options.length)]
+   startClip(choice,state.food<28?'有饼干吗？':'');autoClip=true
+ }
+ if(!current)return -1
+ const a=clips[current],n=Math.max(0,Math.floor((now-since)/50))
+ if(n<a.length)return a[n]
+ if(current==='rest')return a[a.length-40+(n-a.length)%40]
+ current='';change('idle',now);react();meters()
+ return -1
+}
+window.addEventListener('pagehide',save)
+meters();save()
+
+function draw(now){
+ let f=activity(now); const i=elapsed(now);
+ if(f<0) {
+ if(phase==='greet'){
+   pose=i<180?i:60+(i-180)%120;
+   f=happy[pose];
+ }else if(phase==='return'){
+   if(i<=releaseIndex) f=fade[pose][releaseIndex-i];
+   else {change('greet',now-pose/0.03);f=happy[pose]}
+ }else if(phase==='fade'){
+   if(i<fade[pose].length)f=fade[pose][i];
+   else {change('idle',now);f=calm[0]}
+ }else f=calm[i<300?i:150+(i-300)%150];
+ }
+ if(prev!==f){
+   const parts=frames[f], old=frames[prev];
+   for(let k=0;k<parts.length;k++){
+     const src=parts[k];if(old&&old[k]===src)continue;
+     const x=(k%10)*24,y=Math.floor(k/10)*24;
+     ctx.clearRect(x,y,24,24);
+     ctx.drawImage(img,24*(src%32),24*Math.floor(src/32),24,24,x,y,24,24)
+   }
+   prev=f;
+ }
+ requestAnimationFrame(draw)
+}
+img.onload=()=>{start=performance.now();draw(start)};
+img.src="data:image/png;base64,__PNG__";
+</script></html>
