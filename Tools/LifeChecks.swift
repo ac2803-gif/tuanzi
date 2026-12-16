@@ -1,6 +1,7 @@
 import Foundation
 
 func testCare(_ root: URL) throws {
+    try testTravel()
     testFidgets()
     testReactions()
     testCompanion()
@@ -60,6 +61,26 @@ func testCare(_ root: URL) throws {
     }
     writePNG(proof.makeImage()!,root.appendingPathComponent("care-proof.png").path)
 #endif
+}
+
+private func testTravel() throws {
+    let json = """
+    {"trip":{"start":10000,"end":30000},"bag":[],"shirt":"sailor","hat":"sprout","owned":{"sailor":1,"sprout":1}}
+    """
+    let saved = try JSONDecoder().decode(TravelSnapshot.self,from:Data(json.utf8))
+    precondition(!saved.hasGift(at:Date(timeIntervalSince1970:29)))
+    precondition(saved.hasGift(at:Date(timeIntervalSince1970:30)))
+    precondition(saved.outfit == Outfit(shirt:"sailor",hat:"sprout"))
+    let waiting = TravelSnapshot(trip:nil,bag:[.init(end:30000)],shirt:"sailor",hat:"",owned:[:])
+    precondition(waiting.hasGift(at:Date()) && waiting.outfit == Outfit())
+    for index in 0..<(Fidget.firstIndex+Fidget.drawings.count) {
+        let (body,head) = Outfit.anchors(index,nil)
+        // When curled, the exposed back is beside the head. Otherwise the
+        // shirt starts below the hat. Both must stay inside the sprite.
+        precondition(body.y > head.y || body.x > head.x+50)
+        precondition(head.x > 11*head.size && head.x+11*head.size < 320)
+        precondition(body.x+29*body.size < 320 && body.y+17*body.size < 352)
+    }
 }
 
 private func testFidgets() {

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>团子去旅行</title>
+<style>
+:root{--ink:#422937;--soft:#79574f;--cream:#fff8de;--line:#e6c99c;--red:#d35442;--bar:#f6e3b8;--green:#21685a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;padding:22px 16px;display:grid;place-items:center;color:var(--ink);background-color:#a0ccc0;
+ background-image:linear-gradient(#ecfff528 2px,transparent 2px),linear-gradient(90deg,#ecfff528 2px,transparent 2px);background-size:28px 28px;
+ font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p,figure{margin:0}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+button{font:inherit;font-weight:650;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #197da3;outline-offset:2px}
+button:disabled{cursor:default}
+button:active:enabled{transform:translateY(1px)}
+canvas{display:block;image-rendering:pixelated}
+main{background:var(--cream);border:3px solid var(--ink);border-radius:24px;padding:0 21px 22px;width:min(974px,100%);box-shadow:0 4px #f6cd83,0 7px var(--ink),0 18px 25px #3c514e35}
+header,header h1,.counts,.counts span,.row,.tab,.primary,.secondary,.tools,.place,.status,.tabs,.inventory,.route{display:flex;align-items:center}
+header,.row,.status,.tools{justify-content:space-between}
+header{gap:6px;min-height:84px;padding:4px}
+h1{font-size:26px;letter-spacing:1.5px;font-weight:850;text-shadow:0 2px #f8d698;gap:11px}
+h1 svg{width:40px;height:44px;stroke:none}
+.counts{gap:16px;color:var(--soft);font-size:14px;font-weight:650}
+.counts span{gap:6px;white-space:nowrap}
+.counts span+span{padding-left:16px;border-left:2px dotted #dab47e}
+.counts b{font:800 17px ui-monospace,monospace;color:var(--ink)}
+.counts svg{stroke:var(--ink);fill:#ffc859}
+.layout{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(326px,1fr);gap:19px}
+.outside{min-width:0;display:flex;flex-direction:column}
+figure{position:relative;isolation:isolate;overflow:hidden;border:2.5px solid var(--ink);border-radius:14px;background:#ace4eb;aspect-ratio:256/160}
+#scene{width:100%;height:100%}
+#postmark{position:absolute;top:14px;left:14px;background:#fff8dfed;border:2px solid var(--ink);padding:4px 11px 4px 8px;border-radius:8px;box-shadow:0 2px var(--ink);font-size:14px;font-weight:bold;display:flex;align-items:center;gap:5px}
+#postmark svg{width:17px;fill:#ff865b}
+#pup{position:absolute;bottom:10.5%;left:38%;width:39%;padding:0;transform:translateX(-50%);touch-action:manipulation}
+#pup:active{transform:translateX(-50%)}
+#pup:before{content:"";position:absolute;left:14%;bottom:1%;width:76%;height:8%;border-radius:50%;background:#7b3e4652}
+#traveller{width:100%;position:relative;transform:scaleX(var(--face,-1))}
+#pup.cheer canvas{animation:bounce .62s ease}
+#pup.cheer:after{content:"♥";position:absolute;left:20%;top:1%;color:#ff5265;font-size:28px;text-shadow:1px 2px var(--ink);animation:love 1s ease both}
+@keyframes love{from{transform:translateY(8px) scale(.65)}70%{opacity:1}to{transform:translateY(-24px);opacity:0}}
+@keyframes bounce{40%{transform:translateY(-10%) scaleX(var(--face,-1))}75%{transform:scaleX(var(--face,-1)) scale(1.05,.97)}}
+#progress{height:11px;overflow:hidden;border:2px solid var(--ink);background:#f9e5b6;border-radius:5px;position:absolute;left:4%;bottom:4.1%;width:92%}
+#fill{height:100%;background:repeating-linear-gradient(125deg,#50c6a2 0 9px,#88e0b4 9px 15px);transition:width .28s}
+.status{padding:15px 3px;gap:12px;flex:1}
+h2{font-size:20px;line-height:1.4}
+small,.meta,#explain,#tip,#save{font-size:13px;color:var(--soft)}
+#explain{margin-top:4px}
+.primary,.secondary{border:2px solid var(--ink);border-radius:11px;min-height:45px;justify-content:center;gap:8px;padding:11px 18px;box-shadow:0 3px var(--ink);white-space:nowrap}
+.primary{background:#ffb642;box-shadow:inset 0 3px #ffd476,0 3px var(--ink);font-size:16px}
+.primary:hover:enabled{background:#ffc764}
+.primary:disabled{background:#dbeed4;box-shadow:inset 0 3px #f7ffe1,0 3px var(--ink);color:#23584e;font-variant-numeric:tabular-nums}
+.secondary{background:#fff6de}
+.secondary:hover{background:#f6e3b8}
+.controls{border-top:2px dashed var(--line);padding:14px 2px 3px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:bold;cursor:pointer;white-space:nowrap}
+input{display:block;cursor:pointer;appearance:none;border:2px solid var(--ink);width:37px;height:22px;position:relative;margin:0;border-radius:15px;background:#dec8ad}
+input:before{content:"";position:absolute;top:2px;left:2px;border:1.5px solid var(--ink);background:#fffbea;width:11px;height:11px;border-radius:100%}
+input:checked{background:#57be92}input:checked:before{left:17px}
+#save{text-align:right}
+.tabs{gap:4px;padding:4px;border-radius:12px;background:#edd8aa}
+.tab{flex:1;justify-content:center;gap:6px;font-size:15px;min-height:41px;border:2px solid transparent;border-radius:9px;color:#704937}
+.tab[aria-selected=true]{border-color:var(--ink);background:#fffdf1;box-shadow:0 2px var(--ink);color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.tab svg{width:19px}
+.journal{background:#fffdf1;border:2px solid #754535;border-radius:14px;min-width:0;overflow:hidden}
+.journal .tabs{border-radius:0;padding:8px;background:#f5dfb3;border-bottom:1.5px solid var(--line)}
+section[role=tabpanel]{padding:15px;animation:enter .18s ease}
+@keyframes enter{from{opacity:.5;transform:translateY(3px)}}
+.tools{margin-bottom:12px;gap:4px}
+.tools h2{font-size:17px}
+.plain{color:var(--green);font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:4px 5px}
+.plain svg{width:16px;height:16px}.plain:hover{text-decoration:underline}
+#random[aria-pressed=true]{background:#dff3de;border-radius:6px}
+#routes{display:grid;gap:10px}
+.route{background:#fff7df;gap:13px;text-align:left;border:2px solid #ebd4ac;border-radius:10px;padding:5px 12px 5px 5px;min-height:72px}
+.route img{width:29%;max-width:97px;aspect-ratio:1.6;image-rendering:pixelated;border-radius:5px;object-fit:cover}
+.route span{flex:1}
+.route b,.route small{display:block}
+.route b{font-size:16px}
+.route small{margin-top:3px;font-size:12px;font-weight:500}
+.route:hover:enabled,.item:hover:enabled{border-color:#cb9056;background:#fff4ca}
+.route.picked{border-color:var(--green);background:#e8f5de;box-shadow:0 2px #21685a}
+.route.picked svg{color:white;background:var(--green);border-radius:50%;padding:3px;stroke-width:3}
+.route:disabled{background:#f7f1e5;border-color:#e6d8c1;color:#816354}
+.route:disabled img{filter:saturate(.46);opacity:.82}
+#tip{margin-top:12px;line-height:1.6;text-wrap:pretty}
+.inventory{gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.item{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0;position:relative;border-radius:9px;border:2px solid #e6cfad;background:#fff7dd;padding:5px 0}
+.item.chosen,.item[aria-pressed=true]{background:#dff2dd;border-color:var(--green)}
+.icon{position:relative;display:grid;place-items:center;width:100%;overflow:hidden;aspect-ratio:1}
+.icon canvas{width:78%;transform:scale(var(--scale))}
+.item small{font-size:11px;font-weight:600;color:inherit;text-align:center;overflow-wrap:anywhere}
+.item:disabled{border-style:dashed;color:#947558}
+.item:disabled canvas{filter:brightness(0) invert(.7) sepia(.2);opacity:.52}
+.tag{position:absolute;top:-5px;right:-4px;font-size:10px;color:white;background:var(--green);border-radius:5px;padding:1px 4px}
+h3{margin:12px 0 5px;font-size:14px}
+.story{margin-top:16px;border-top:2px dashed var(--line);padding:12px 0 4px;font-size:13px;color:var(--soft)}
+.story strong{font-size:15px;color:var(--ink);display:block;margin-bottom:4px}
+dialog{width:min(440px,94%);color:var(--ink);background:var(--cream);border-radius:20px;box-shadow:0 5px var(--ink);border:3px solid var(--ink);text-align:center;padding:24px;max-height:88svh}
+dialog::backdrop{background:#29163378}
+dialog h2{font-size:24px}
+dialog p{margin:8px 0 16px;font-size:14px}
+dialog .inventory{justify-content:center;grid-template-columns:repeat(2,1fr);gap:12px;max-height:44vh;overflow:auto;padding:6px;align-items:start}
+dialog .icon{width:84px;margin:auto}
+dialog .item{padding:8px 3px}
+dialog .item small{font-size:14px}
+dialog .item .tag{background:#c6433c}
+dialog .row{margin-top:20px;justify-content:center;gap:12px}
+#receipts{font-size:12px;color:var(--green);font-weight:bold;letter-spacing:1.5px;margin-bottom:6px}
+[hidden]{display:none!important}
+@media(max-width:860px){.layout{grid-template-columns:1fr 314px;gap:12px}main{padding:0 14px 14px}body{padding:12px 10px}.route{min-height:65px}.status{flex-wrap:wrap}.controls{flex-wrap:wrap;gap:6px}.primary{padding:10px 12px}#explain{font-size:12px}}
+@media(max-width:730px){
+ body{padding:10px 8px 20px}main{max-width:548px;padding:0 12px 12px;border-radius:18px}
+ .layout{grid-template-columns:1fr;gap:15px}header{min-height:64px;padding:0}
+ h1{font-size:19px;letter-spacing:0;gap:5px}h1 svg{width:29px;height:34px}
+ .counts{font-size:12px;gap:8px}.counts span{gap:3px}.counts span+span{padding-left:8px}.counts b{font-size:14px}.counts svg{width:16px}
+ .status{padding:13px 0;gap:5px;flex-wrap:nowrap}h2{font-size:17px}.primary,.secondary{padding:8px 10px;gap:4px;font-size:14px}.primary svg{width:18px}
+ #postmark{left:9px;top:9px;font-size:12px;padding:3px 6px}.controls{padding-top:10px}#save{font-size:12px}
+ section[role=tabpanel]{padding:12px}.route{min-height:62px}.route img{max-width:80px}.tools{margin-bottom:9px}#routes{gap:8px}
+}
+@media(max-width:410px){.counts span+span{padding-left:4px}.counts{gap:3px}#save{font-size:11px}.status #explain{max-width:160px}.item small{font-size:10px}.inventory{gap:6px}}
+@media(max-width:352px){.counts{font-size:11px}.counts b{font-size:12px}.counts span+span{border:0}.counts span{gap:1px}h1{font-size:17px}.tab{font-size:13px;gap:3px}.item small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3" fill="#fff8dd"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="m21 3-5 18-5-8-8-5Z" fill="#fff6d9"/><path d="M11 13 21 3"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><path d="M4 11h16v10H4zM2 7h20v4H2z" fill="#fff3d9"/><path d="M12 7v14m0-14C1 7 6-3 12 7c6-10 11 0 0 0Z"/></symbol>
+</defs></svg>
+<main>
+<header>
+<h1><svg viewBox="0 0 24 25" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#412537" d="M9 0h6v1h1v3h3v2h2v6h2v10h-3v2H4v-2H1V12h2V6h2V4h3V1h1z"/>
+<path fill="#f69a37" d="M5 7h14v15H5zM6 5h12v4H6zM2 14h2v6H2zm18 0h2v6h-2z"/>
+<path fill="#ffe590" d="M10 2h4v2h-4zM6 6h11v1H6z"/>
+<path fill="#b64c36" d="M5 10h14v3H5zm1 5h12v7H6z"/>
+<path fill="#482b40" d="M8 9h3v6H8zm6 0h3v6h-3zM6 16h12v6H6z"/>
+<path fill="#f2c74b" d="M9 11h1v2H9zm6 0h1v2h-1z"/>
+<path fill="#f66c47" d="M7 17h10v4H7z"/><path fill="#ffdfa2" d="M9 18h5v1H9z"/></svg>团子去旅行</h1>
+<div class="counts">
+<span title="完成的旅行"><svg viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 5 15 0v11c-5 4-10-5-15 0Z" fill="#ff896c"/></svg><b id="times">0</b> 趟</span>
+<span title="已收藏"><svg viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></svg><b id="count">0 / 16</b></span>
+</div>
+</header>
+<div class="layout">
+<div class="outside">
+<figure aria-label="团子的旅行风景">
+<canvas id="scene" width="256" height="160"></canvas>
+<button id="pup" aria-label="摸摸团子"><canvas id="traveller" width="320" height="352"></canvas></button>
+<div id="postmark"><svg><use href="#pin"/></svg><span id="location"></span></div>
+<div id="progress" hidden><div id="fill"></div></div>
+</figure>
+<div class="status"><div><h2 id="heading" aria-live="polite"></h2><p id="explain"></p></div><button id="action" class="primary"></button></div>
+<div class="controls"><label><input id="auto" type="checkbox" role="switch" checked>自动续程</label><span id="save">离线也能旅行，最多积攒 8 趟行李</span></div>
+</div>
+<aside class="journal">
+<div class="tabs" role="tablist" aria-label="旅行手帐">
+<button class="tab" role="tab" aria-controls="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3Z" fill="#8ecda8"/><path d="M9 2v17m6-14v17"/></svg>路线</button>
+<button class="tab" role="tab" aria-controls="wardrobe" aria-selected="false"><svg viewBox="0 0 24 24"><path fill="#ff9984" d="m2 7 6-4a4 4 0 0 0 8 0l6 4-2 6-3-2v10H7V11l-3 2Z"/></svg>衣橱</button>
+<button class="tab" role="tab" aria-controls="album" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 2h15v20H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="#ffcd62"/><path d="M7 2v20m4-15h6m-6 4h4"/></svg>纪念品</button>
+</div>
+<section id="map" role="tabpanel"><div class="tools"><h2 id="next">下一站</h2>
+<button id="random" class="plain"><svg viewBox="0 0 24 24"><path d="M2 6h4c5 0 7 12 12 12h4l-3-3m3 3-3 3M2 18h4q2 0 4-3m4-6q2-3 4-3h4l-3-3m3 3-3 3"/></svg>自由探索</button></div>
+<div id="routes"></div><p id="tip"></p></section>
+<section id="wardrobe" role="tabpanel" hidden><div class="tools"><h2>旅行穿搭</h2><button id="clear" class="plain">换回原样</button></div>
+<h3>衣服</h3><div class="inventory" id="shirts"></div><h3>饰品</h3><div class="inventory" id="hats"></div><div class="story" id="wearInfo"></div>
+</section>
+<section id="album" role="tabpanel" hidden><div class="tools"><h2>纪念品图鉴</h2><span id="collected" class="meta"></span></div>
+<div class="inventory" id="gems"></div><div class="story" id="story"></div></section>
+</aside>
+</div>
+</main>
+<dialog id="receipt" aria-labelledby="rewardTitle">
+<div id="receipts"></div><h2 id="rewardTitle">团子回来啦！</h2>
+<p id="memory"></p><div id="gifts" class="inventory"></div>
+<div class="row"><button id="accept" class="secondary">全部收下</button><button id="dress" class="primary">收下并换装</button></div>
+</dialog>
+<script>
+const {palette,items}=__ITEMS__
+const sheet=new Image()
+__TRIP__
+__SCENERY__
+__PLAY__
+sheet.src="data:image/png;base64,__ACTIONS__"
+</script></body></html>

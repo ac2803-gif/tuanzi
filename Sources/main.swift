@@ -3,6 +3,7 @@ import AppKit
 final class DogView: NSView {
     var index = 16, facing = -1, lift = 0
     var motion: PugMotion? = Greeting().key
+    var outfit = Outfit()
     private var hitMask: Silhouette?
     func invalidateShape() {
         hitMask = nil
@@ -11,7 +12,7 @@ final class DogView: NSView {
     func containsDog(_ point: NSPoint) -> Bool {
         guard bounds.contains(point) else { return false }
         if hitMask == nil {
-            hitMask = Silhouette(index:index, facing:facing, lift:lift, motion:motion)
+            hitMask = Silhouette(index:index, facing:facing, lift:lift, motion:motion, outfit:outfit)
         }
         return hitMask!.contains(x:point.x/bounds.width,y:point.y/bounds.height)
     }
@@ -26,10 +27,11 @@ final class DogView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let cg = NSGraphicsContext.current?.cgContext else { return }
         cg.clear(bounds)
-        Pug.draw(index,in:cg,size:bounds.size,facing:facing,lift:lift,motion:motion,decoration:decoration)
+        Pug.draw(index,in:cg,size:bounds.size,facing:facing,lift:lift,motion:motion,decoration:decoration,outfit:outfit)
         if !emoji.isEmpty {
             let d = bounds.width * 0.22
-            let x = bounds.width * (facing < 0 ? 0.40 : 0.60)
+            let anchor: CGFloat = outfit.hat.isEmpty ? 0.40 : 0.78
+            let x = bounds.width * (facing < 0 ? anchor : 1-anchor)
             let rect = NSRect(x:x-d/2,y:bounds.maxY-d*1.25,width:d,height:d)
             let bubble = NSBezierPath(ovalIn:rect)
             NSColor(calibratedRed:1,green:0.99,blue:0.93,alpha:1).setFill()
@@ -75,8 +77,12 @@ final class DogView: NSView {
     }
 }
 
+@MainActor
 final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var pet = Pet()
+    let travel = TravelWindow()
+    private var lastTravelCheck = 0.0
+    private var giftIcon = false
     var pressed = false
     var pointer = HoverPointer()
     var followMouse = false
@@ -123,6 +129,8 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.button?.image = NSImage(systemSymbolName:"pawprint.fill",accessibilityDescription:"桌宠团子")
         if status.button?.image == nil { status.button?.title = "犬" }
         status.button?.toolTip = "桌宠团子"
+        travel.changed = { [weak self] in self?.syncTravel() }
+        syncTravel()
         let barMenu = NSMenu()
         barMenu.delegate = self
         status.menu = barMenu
@@ -171,6 +179,18 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         dog.motion = pet.motion
         dog.invalidateShape()
     }
+    private func syncTravel() {
+        if dog.outfit != travel.outfit {
+            dog.outfit = travel.outfit
+            dog.invalidateShape()
+        }
+        guard giftIcon != travel.hasGift else { return }
+        giftIcon = travel.hasGift
+        let label = giftIcon ? "团子带回了旅行礼物" : "桌宠团子"
+        status.button?.image = NSImage(systemSymbolName:giftIcon ? "gift.fill" : "pawprint.fill",accessibilityDescription:label)
+        status.button?.toolTip = label
+    }
+    @objc func openTravel() { travel.show() }
     func action(_ pose: Pose, hold: Bool = false) {
         pointer = HoverPointer()
         pet.request(pose,hold:hold)
@@ -180,6 +200,7 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = min(0.15,max(0,now-lastTime))
         lastTime = now
+        if now-lastTravelCheck >= 1 { lastTravelCheck=now; syncTravel() }
         guard panel.isVisible, !pressed else { return }
         let mouse = NSEvent.mouseLocation
         let local = dog.convert(panel.convertPoint(fromScreen:mouse),from:nil)
@@ -275,6 +296,8 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle:"饱腹 \(value(state.fullness))    精力 \(value(state.energy))    开心 \(value(state.joy))",action:nil,keyEquivalent:"")
         let progress = state.knowsTrick ? "已学会击掌" : "再攒 \(10-state.bond) 点学会击掌"
         menu.addItem(withTitle:"亲密度 \(state.bond)    ·    \(progress)",action:nil,keyEquivalent:"")
+        menu.addItem(.separator())
+        add(travel.hasGift ? "🎁 拆开旅行行李…" : "🎒 团子去旅行…",#selector(openTravel))
         menu.addItem(.separator())
         for item in CareAction.allCases where item != .highFive || state.knowsTrick {
             let name = item == .rest && pet.asleep ? "叫醒团子" : item.title

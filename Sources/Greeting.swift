@@ -239,10 +239,10 @@ extension Pug {
 struct Silhouette {
     private let bitmap: CGContext
     private let w = 160, h = 176
-    init(index: Int, facing: Int, lift: Int, motion: PugMotion?) {
+    init(index: Int, facing: Int, lift: Int, motion: PugMotion?, outfit: Outfit = Outfit()) {
         bitmap = CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,
             space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
-        Pug.draw(index,in:bitmap,size:CGSize(width:w,height:h),facing:facing,lift:lift,motion:motion)
+        Pug.draw(index,in:bitmap,size:CGSize(width:w,height:h),facing:facing,lift:lift,motion:motion,outfit:outfit)
     }
     func contains(x: CGFloat,y: CGFloat) -> Bool {
         guard x >= 0, x < 1, y >= 0, y < 1 else { return false }

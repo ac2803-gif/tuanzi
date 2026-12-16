@@ -81,6 +81,7 @@ private func render(_ key: PugMotion) -> CGContext {
 
 func exportGreeting(_ root: URL) throws {
     checkBehaviour()
+    try exportTravel(root)
     var pet = Pet()
     let target = root.appendingPathComponent("GIF/悬停与待机.gif")
     // Render the actual desktop timeline. Include the pointer only for the demonstration.

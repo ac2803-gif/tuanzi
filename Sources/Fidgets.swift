@@ -49,6 +49,15 @@ enum Fidget: CaseIterable {
 
     func usesSmile(at step: Int) -> Bool { self == .yawn && step >= 3 }
 
+    func headPose(_ step: Int) -> (angle: Double, lift: Int) {
+        if self == .yawn {
+            let open = max(0,step-3)
+            return (Double(open)*0.014-Double(min(3,step))*0.012,open-min(3,step))
+        }
+        let lean = min(step,10)
+        return (Double(lean)*0.013-Double(max(0,step-14))*0.012,-lean/2)
+    }
+
     // Sample the seated sprite in jaw coordinates. The lip drops while the
     // tongue curls back, leaving the tip visible even at the widest opening.
     private func drawYawn(_ face: UnsafeMutableBufferPointer<UInt32>, source: [UInt32], open: Int) {
@@ -116,7 +125,6 @@ enum Fidget: CaseIterable {
 
         let yawning = self == .yawn
         let open = yawning ? max(0,step-3) : 0
-        let lean = min(step,10)
         let contact = yawning ? 0 : max(0,step-14)
         let dark = 0x210e2b, plum = 0x461435, rose = 0xc95e73
         let peach = 0xffb77d, gold = 0xffd392, blush = 0xe6857d
@@ -180,9 +188,8 @@ enum Fidget: CaseIterable {
         }
         // Pivot about the neck. At the end of each scratch the ear springs
         // up a few pixels before the paw moves away.
-        let angle = yawning ? Double(open)*0.014-Double(min(3,step))*0.012 : Double(lean)*0.013-Double(contact)*0.012
+        let (angle,lift) = headPose(step)
         let c = cos(angle), s = sin(angle)
-        let lift = yawning ? open-min(3,step) : -lean/2
         for y in 72..<275 {
             for x in 34..<249 {
                 let dx = Double(x-150), dy = Double(y-220+lift)

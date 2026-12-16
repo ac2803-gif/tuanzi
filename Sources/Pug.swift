@@ -76,13 +76,14 @@ extension Pug {
         return result
     }
 
-    static func draw(_ index: Int, in context: CGContext, size: CGSize, facing: Int, lift: Int, motion: PugMotion? = nil, decoration: Decoration? = nil) {
+    static func draw(_ index: Int, in context: CGContext, size: CGSize, facing: Int, lift: Int, motion: PugMotion? = nil, decoration: Decoration? = nil, outfit: Outfit = Outfit()) {
         context.saveGState()
         context.interpolationQuality = .high
         context.scaleBy(x:size.width/CGFloat(width),y:size.height/CGFloat(height))
         if facing > 0 { context.translateBy(x:CGFloat(width),y:0); context.scaleBy(x:-1,y:1) }
         if let motion = motion { drawStanding(motion,in:context) }
         else { context.draw(sprite(index),in:CGRect(x:0,y:lift,width:width,height:height)) }
+        outfit.draw(on:context,index:index,motion:motion,lift:lift)
         decoration?.draw(in:context)
         context.restoreGState()
     }

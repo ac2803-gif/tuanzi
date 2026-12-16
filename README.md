@@ -1,4 +1,26 @@
-# 团子 Tuanzi
+# 团子去旅行 · Tuanzi
+
+给团子选一站，等它背着礼物回来。下载 [Travel.html](Travel.html) 后直接用浏览器打开，点击「出发旅行」。第一趟只需 20 秒，回来拆开行李就能穿上海盐水手衫。
+
+![团子穿着海盐水手衫，戴着小船长帽在潮汐湾旅行](Docs/Travel.png)
+
+## 去哪儿玩
+
+| 目的地 | 解锁条件 | 旅行时间 | 衣服与饰品 | 纪念品 |
+| --- | --- | --- | --- | --- |
+| 潮汐湾 | 初始开放 | 2 分钟，首趟 20 秒 | 海盐水手衫、小船长帽 | 晚霞贝壳、漂流信瓶 |
+| 松果林 | 旅行 1 趟 | 4 分钟 | 松针斗篷、双叶发卡 | 金色橡果、蘑菇小灯 |
+| 花见町 | 旅行 3 趟 | 6 分钟 | 樱吹雪羽织、花结缎带 | 三色团子、花火团扇 |
+| 星眠岭 | 旅行 5 趟 | 8 分钟 | 极光棉服、莓果绒帽 | 月光冰晶、坠落的星 |
+
+- **选路线**　「自由探索」优先去足迹最少的地方。点一个已解锁的地点可以让团子反复去那里，途中更改从下一趟生效。
+- **挂机**　开启「自动续程」后，团子会自己出发。关闭页面或退出应用后，下次打开会按本地时间补算旅程。最多积攒 8 趟，行李装满后等你收下再继续。关闭自动续程会让团子走完当前一趟再休息。
+- **拆行李**　每趟带回一件衣服或饰品，以及一件纪念品。优先带回缺少的款式。可以选「收下并换装」，也可以到衣橱里自由搭配。点已穿戴的单品就能取下。点纪念品可以读到当地的故事。
+- **Mac 桌面**　按下方步骤构建后，右键团子或点菜单栏爪印，选择「团子去旅行」。换装也会显示在桌宠身上。关掉旅行窗口后，菜单栏爪印会在有行李待领时变成礼物。养成进度和旅行计时互不影响。
+
+浏览器版和 Mac 版分别保存在本地。请用同一浏览器打开同一个文件继续游戏。如果浏览器禁止本地存储，关闭页面后进度会丢失。
+
+## 桌面陪伴
 
 一只住在 Mac 桌面上的像素巴哥。鼠标移近时，团子会抬头、吐舌头、摇尾巴。安静下来后，它每隔 5 秒轻轻摇两下尾巴。
 
@@ -48,7 +70,7 @@ open build/Tuanzi.app
 
 清醒时约 5 分钟没互动，它会想你，用 🥺 招手。亲密度达到 30 后，这个时间缩短到约 3 分钟。在 Mac 上开启「自由散步」，想你时它还会朝同一屏幕上的鼠标走一小段。
 
-## 桌面陪伴
+## 陪伴提醒
 
 Mac 版在右键菜单的「自动活动」下方打开「桌面陪伴」，试玩页展开底部的「小动作与陪伴设置」。以下三项默认开启，可分别关闭。
 
@@ -61,6 +83,7 @@ Mac 版在右键菜单的「自动活动」下方打开「桌面陪伴」，试�
 ## 项目结构
 
 - [Sources](Sources/) 包含桌面窗口、动画、交互和养成规则。
+- [Travel](Travel/) 包含旅行计时、收藏、场景绘制、衣橱图案和页面模板。Mac 版通过系统 WebKit 打开本地旅行页，和桌宠共用穿搭图案。
 - [Tools](Tools/) 包含图标生成、行为测试、动图导出和离线试玩页模板。
 - [Pug.png](Pug.png) 和 [Actions.png](Actions.png) 是站姿和动作素材。
 - [build.sh](build.sh) 构建应用、离线试玩页和动作素材包。修改试玩页时编辑 [Tools/Preview.html](Tools/Preview.html)，再构建并更新根目录的试玩文件。
@@ -69,6 +92,16 @@ Mac 版在右键菜单的「自动活动」下方打开「桌面陪伴」，试�
 
 ```sh
 mkdir -p build
-swiftc Sources/Care.swift Sources/Companion.swift Sources/Fidgets.swift Sources/Greeting.swift Sources/Pet.swift Tools/LifeChecks.swift -o build/LifeChecks
+swiftc Sources/Care.swift Sources/Companion.swift Sources/Fidgets.swift Sources/Greeting.swift Sources/Pet.swift Sources/Wardrobe.swift Tools/LifeChecks.swift -o build/LifeChecks
 build/LifeChecks
+```
+
+单独更新根目录的旅行试玩文件可以使用 Swift。下列最后两项测试分别需要 Node.js 和装有 Chromium 的 Playwright，游戏运行时无需安装它们。
+
+```sh
+mkdir -p build
+swiftc -D EXPORT_TRAVEL -parse-as-library Tools/Travel.swift -o build/ExportTravel
+build/ExportTravel
+node Tests/Travel.test.js
+node Tests/TravelBrowser.test.js
 ```
