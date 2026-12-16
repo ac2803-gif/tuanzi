@@ -48,13 +48,41 @@ extension Pug {
         }
     }()
 
+    // A single animation only needs its own small set of joint positions.
+    private static let cache: NSCache<NSNumber,CGImage> = {
+        let cache = NSCache<NSNumber,CGImage>()
+        cache.countLimit = 20
+        return cache
+    }()
+
+    private static func sprite(_ index: Int) -> CGImage {
+        if index < frames.count { return frames[index] }
+        let key = NSNumber(value:index)
+        if let cached = cache.object(forKey:key) { return cached }
+        let (move,step) = Fidget.drawings[index-Fidget.firstIndex]
+        let c = CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:width*4,
+                          space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+        c.draw(frames[move.base],in:CGRect(x:0,y:0,width:width,height:height))
+        if move.usesSmile(at:step) {
+            // The smiling sprite's eyes are eight pixels left of the seated pair.
+            c.setBlendMode(.copy)
+            c.clip(to:CGRect(x:68,y:height-196,width:110,height:48))
+            c.draw(frames[4],in:CGRect(x:8,y:0,width:width,height:height))
+        }
+        let pixels = c.data!.assumingMemoryBound(to:UInt32.self)
+        move.draw(step:step,in:UnsafeMutableBufferPointer(start:pixels,count:width*height))
+        let result = c.makeImage()!
+        cache.setObject(result,forKey:key)
+        return result
+    }
+
     static func draw(_ index: Int, in context: CGContext, size: CGSize, facing: Int, lift: Int, motion: PugMotion? = nil, decoration: Decoration? = nil) {
         context.saveGState()
         context.interpolationQuality = .high
         context.scaleBy(x:size.width/CGFloat(width),y:size.height/CGFloat(height))
         if facing > 0 { context.translateBy(x:CGFloat(width),y:0); context.scaleBy(x:-1,y:1) }
         if let motion = motion { drawStanding(motion,in:context) }
-        else { context.draw(frames[index],in:CGRect(x:0,y:lift,width:width,height:height)) }
+        else { context.draw(sprite(index),in:CGRect(x:0,y:lift,width:width,height:height)) }
         decoration?.draw(in:context)
         context.restoreGState()
     }

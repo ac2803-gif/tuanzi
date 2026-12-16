@@ -88,11 +88,14 @@ func export(_ dir: String) {
         ("散步",[(.walk,1)]), ("眯眼笑",[(.stand,0.8),(.smile,1.5)]),
         ("歪头",[(.sit,0.6),(.tilt,3)]),("招手",[(.sit,0.5),(.wave,2.5)]),
         ("伸懒腰",[(.stand,0.75),(.stretch,2.6)]),("跳跃",[(.stand,0.7),(.jump,1.25)]),
-        ("午睡",[(.stand,0.8),(.lie,1),(.curl,4.5),(.lie,0.75),(.stretch,2.6)]),
+        ("打哈欠",[(.sit,0.5),(.yawn,2.9),(.sit,0.5)]),
+        ("挠耳朵",[(.sit,0.5),(.scratch,2.9),(.sit,0.5)]),
+        ("午睡",[(.stand,0.8),(.yawn,2.9),(.curl,7.5),(.lie,0.75),(.stretch,2.6)]),
         ("被抱起",[(.stand,1),(.held,1.2),(.stand,0.4)])]
     let care: [(Pose,Double)] = [(.pat,1.8),(.snack,2.6),(.fetch,2.5),(.trick,2.1),(.curl,3.3)]
     for (pose,length) in care.prefix(4) { gif(anim.appendingPathComponent(pose.title+".gif"),[(pose,length)]) }
     gif(root.appendingPathComponent("Care.gif"),care)
+    gif(root.appendingPathComponent("Fidgets.gif"),[(.scratch,Pose.scratch.length),(.yawn,Pose.yawn.length),(.curl,7.5)])
     for (name,seq) in clips { gif(anim.appendingPathComponent(name+".gif"),seq) }
     gif(root.appendingPathComponent("Tuanzi.gif"),[(.stand,0.85),(.walk,1.5),(.stand,0.45),(.jump,1.25),(.smile,1.4),(.tilt,2.9),(.wave,2.5),(.stand,0.5),(.stretch,2.6),(.curl,3.9),(.lie,0.8)])
     try! exportGreeting(root)

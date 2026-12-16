@@ -16,7 +16,7 @@ final class DogView: NSView {
         return hitMask!.contains(x:point.x/bounds.width,y:point.y/bounds.height)
     }
     var decoration: Decoration?
-    var line = ""
+    var emoji = ""
     weak var host: DesktopPet?
     private var anchor = NSPoint.zero
     private var start = NSPoint.zero
@@ -27,19 +27,20 @@ final class DogView: NSView {
         guard let cg = NSGraphicsContext.current?.cgContext else { return }
         cg.clear(bounds)
         Pug.draw(index,in:cg,size:bounds.size,facing:facing,lift:lift,motion:motion,decoration:decoration)
-        if !line.isEmpty {
-            let font = NSFont.systemFont(ofSize:min(14,bounds.width/11),weight:.semibold)
-            let style:[NSAttributedString.Key:Any] = [.font:font,.foregroundColor:NSColor(calibratedRed:0.23,green:0.08,blue:0.18,alpha:1)]
-            let text = NSAttributedString(string:line,attributes:style)
-            let sz = text.size()
-            let rect = NSRect(x:bounds.midX-sz.width/2-10,y:bounds.maxY-sz.height-20,width:sz.width+20,height:sz.height+12)
-            let bubble = NSBezierPath(roundedRect:rect,xRadius:10,yRadius:10)
-            NSColor(calibratedRed:1,green:0.97,blue:0.87,alpha:1).setFill()
+        if !emoji.isEmpty {
+            let d = bounds.width * 0.22
+            let x = bounds.width * (facing < 0 ? 0.40 : 0.60)
+            let rect = NSRect(x:x-d/2,y:bounds.maxY-d*1.25,width:d,height:d)
+            let bubble = NSBezierPath(ovalIn:rect)
+            NSColor(calibratedRed:1,green:0.99,blue:0.93,alpha:1).setFill()
             bubble.fill()
             NSColor(calibratedRed:0.33,green:0.13,blue:0.24,alpha:1).setStroke()
-            bubble.lineWidth=1.5
+            bubble.lineWidth = max(1,d/28)
             bubble.stroke()
-            text.draw(at:NSPoint(x:rect.minX+10,y:rect.minY+6))
+            let font = NSFont.systemFont(ofSize:d*0.62)
+            let icon = NSAttributedString(string:emoji,attributes:[.font:font])
+            let size = icon.size()
+            icon.draw(at:NSPoint(x:x-size.width/2,y:rect.midY-size.height/2))
         }
     }
     override func mouseDown(with event: NSEvent) {
@@ -95,7 +96,11 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSScreen.screens.first(where: { $0.frame.contains(pt) }) ?? NSScreen.main
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
-        prefs.register(defaults: ["scale":4,"roaming":false,"automatic":true,"speech":true])
+        prefs.register(defaults: ["scale":4,"roaming":false,"automatic":true,"emoji":true])
+        for reminder in Reminder.allCases {
+            prefs.register(defaults:[reminder.preference:true])
+            if !prefs.bool(forKey:reminder.preference) { pet.companion.enabled.remove(reminder) }
+        }
         scale = CGFloat(min(4,max(2,prefs.integer(forKey:"scale"))))
         pet.care = CareState.load(prefs)
         pet.automatic = prefs.bool(forKey:"automatic")
@@ -156,9 +161,9 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.orderFrontRegardless()
     }
     func paint() {
-        let text = prefs.bool(forKey:"speech") ? pet.line : ""
-        guard dog.line != text || dog.decoration != pet.decoration || dog.index != pet.frame || dog.facing != pet.facing || dog.lift != pet.lift || dog.motion != pet.motion else { return }
-        dog.line = text
+        let emoji = prefs.bool(forKey:"emoji") ? pet.emoji : ""
+        guard dog.emoji != emoji || dog.decoration != pet.decoration || dog.index != pet.frame || dog.facing != pet.facing || dog.lift != pet.lift || dog.motion != pet.motion else { return }
+        dog.emoji = emoji
         dog.decoration = pet.decoration
         dog.index = pet.frame
         dog.facing = pet.facing
@@ -181,12 +186,14 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let hit = dog.containsDog(local)
         let inside = pointer.observe(local, hit:hit, dt:dt)
         if now-lastSaved >= 30 { pet.care.save(prefs); lastSaved=now }
+        let onScreen = panel.screen?.visibleFrame.contains(mouse) ?? false
         if followMouse || pet.chasing {
-            let onScreen = panel.screen?.visibleFrame.contains(mouse) ?? false
             pet.trackCursor(offset:Double((local.x-size.width/2)/size.width),
                             enabled:followMouse && onScreen && !inside)
         }
-        let dx = pet.tick(dt,hovering:inside) * Double(scale)/3
+        let factor = Double(scale)/3
+        let offset = onScreen ? Double(local.x-size.width/2)/factor : nil
+        let dx = pet.tick(dt,hovering:inside,cursorOffset:offset) * factor
         if dx != 0 {
             let candidate = origin.x+CGFloat(dx)
             move(to:NSPoint(x:candidate,y:origin.y),screen:panel.screen ?? NSScreen.main)
@@ -207,9 +214,15 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func interact(_ item:NSMenuItem) {
         if let key = item.representedObject as? String, let task = CareAction(rawValue:key) { careFor(task) }
     }
-    @objc func speech() {
-        prefs.set(!prefs.bool(forKey:"speech"),forKey:"speech")
+    @objc func toggleEmoji() {
+        prefs.set(!prefs.bool(forKey:"emoji"),forKey:"emoji")
         paint()
+    }
+    @objc func toggleReminder(_ item: NSMenuItem) {
+        guard let key = item.representedObject as? String, let reminder = Reminder(rawValue:key) else { return }
+        if pet.companion.enabled.contains(reminder) { pet.companion.enabled.remove(reminder) }
+        else { pet.companion.enabled.insert(reminder) }
+        prefs.set(pet.companion.enabled.contains(reminder),forKey:reminder.preference)
     }
     @objc func choose(_ sender: NSMenuItem) {
         guard let pose = Pose(rawValue:sender.tag) else { return }
@@ -219,7 +232,7 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleAutomatic() {
         pet.automatic.toggle()
         prefs.set(pet.automatic,forKey:"automatic")
-        action(.stand)
+        paint()
     }
     @objc func follow() {
         followMouse.toggle()
@@ -256,7 +269,7 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.tag = tag
         }
         let state = pet.care
-        let mood = pet.asleep ? "睡梦中" : state.feeling
+        let mood = pet.asleep ? "睡梦中" : pet.mood.rawValue
         menu.addItem(withTitle:"团子   ·   \(mood)   ·   \(state.rank)",action:nil,keyEquivalent:"")
         func value(_ v:Double) -> Int { Int(v.rounded()) }
         menu.addItem(withTitle:"饱腹 \(value(state.fullness))    精力 \(value(state.energy))    开心 \(value(state.joy))",action:nil,keyEquivalent:"")
@@ -279,10 +292,20 @@ final class DesktopPet: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let root = menu.addItem(withTitle:"动作",action:nil,keyEquivalent:"")
         root.submenu = actions
-        add("对话气泡",#selector(speech),prefs.bool(forKey:"speech"))
+        add("表情回应",#selector(toggleEmoji),prefs.bool(forKey:"emoji"))
         add("沿水平方向追鼠标",#selector(follow),followMouse)
         add("自动活动",#selector(toggleAutomatic),pet.automatic)
-        if pet.automatic { add("自由散步",#selector(roam),pet.roaming) }
+        if pet.automatic {
+            add("自由散步",#selector(roam),pet.roaming)
+            let reminders = NSMenu(title:"桌面陪伴")
+            for reminder in Reminder.allCases {
+                let item = reminders.addItem(withTitle:reminder.title,action:#selector(toggleReminder(_:)),keyEquivalent:"")
+                item.target = self
+                item.representedObject = reminder.rawValue
+                item.state = pet.companion.enabled.contains(reminder) ? .on : .off
+            }
+            menu.addItem(withTitle:"桌面陪伴",action:nil,keyEquivalent:"").submenu = reminders
+        }
         menu.addItem(.separator())
         for (i,name) in ["小号","中号","大号"].enumerated() {
             add(name,#selector(resize(_:)),scale == CGFloat(i+2),i+2)

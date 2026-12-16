@@ -35,6 +35,7 @@ private func checkBehaviour() {
     }
     precondition(Set(wagAt) == [5,10,15])
     pet.automatic = true
+    pet.companion.enabled = []
     pet.play(.walk)
     precondition(pet.tick(0.05,hovering:true) == 0)
     var tongues = Set<Int>(), wags = Set<Int>()
@@ -165,8 +166,14 @@ func exportGreeting(_ root: URL) throws {
         fade.append(seq)
     }
     var clips = [String:[Int]]()
-    for (name,pose) in [("pet",Pose.pat),("feed",.snack),("ball",.fetch),("rest",.curl),("highFive",.trick),("wake",.stretch),("tilt",.tilt),("jump",.jump),("lie",.lie),("wave",.wave),("sit",.sit)] {
-        let count = pose == .curl ? 90 : Int(20*pose.length)
+    let previewPoses: [(String,Pose)] = [
+        ("pet",.pat),("feed",.snack),("ball",.fetch),("rest",.curl),("highFive",.trick),
+        ("wake",.stretch),("tilt",.tilt),("jump",.jump),("lie",.lie),("wave",.wave),
+        ("sit",.sit),("yawn",.yawn),("scratch",.scratch)
+    ]
+    for (name,pose) in previewPoses {
+        // Keep the two-second settling sequence out of the dream loop.
+        let count = pose == .curl ? 20*(2+Fidget.dreamPeriod) : Int(20*pose.length)
         var sequence = [Int]()
         var seen = [String:Int]()
         for i in 0..<count {

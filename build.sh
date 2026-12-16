@@ -10,13 +10,14 @@ export MACOSX_DEPLOYMENT_TARGET=13.0
 export CLANG_MODULE_CACHE_PATH="${SWIFT_MODULE_CACHE:-$temp/cache}"
 app="$out/Tuanzi.app"
 mkdir -p "$temp/Tuanzi.iconset" "$app/Contents/MacOS" "$app/Contents/Resources"
-swiftc -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/Pug.swift Sources/Pet.swift Sources/Greeting.swift Sources/Care.swift Sources/Decoration.swift Tools/*.swift -o "$temp/test"
+swiftc -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/Pug.swift Sources/Pet.swift Sources/Greeting.swift Sources/Care.swift Sources/Companion.swift Sources/Fidgets.swift Sources/Decoration.swift Tools/*.swift -o "$temp/test"
 "$temp/test" "$temp"
 
 cp "$temp/Tuanzi.icns" "$app/Contents/Resources/Tuanzi.icns"
 cp "$temp/Tuanzi.gif" "$out/Tuanzi.gif"
 cp "$temp/GIF/悬停与待机.gif" "$out/Hover.gif"
 cp "$temp/Care.gif" "$out/Care.gif"
+cp "$temp/Fidgets.gif" "$out/Fidgets.gif"
 cp "$temp/Preview.html" "$out/Preview.html"
 (cd "$temp" && /usr/bin/zip -qr "Tuanzi-Actions.zip" PNG GIF)
 cp "$temp/Tuanzi-Actions.zip" "$out/"

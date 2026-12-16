@@ -1,6 +1,10 @@
 import Foundation
 import CoreGraphics
 
+extension Pet {
+    var decoration: Decoration? { Decoration(pose,elapsed) }
+}
+
 /// Props use the same 320 x 352 coordinates and facing as the dog.
 struct Decoration: Equatable {
     let pose: Pose

@@ -16,8 +16,10 @@ h1{margin:0;font-size:24px;letter-spacing:.04em}small{font-size:12px;color:var(-
 figure{position:relative;display:grid;place-items:center;margin:0 15px;background:linear-gradient(#fff1cd 0% 80%,#f8dfaf 80%);border-radius:12px;overflow:hidden;border:1px solid #edd4a4}
 figure:before{content:"";position:absolute;width:50%;height:6%;bottom:6%;background:#71323e25;border-radius:100%}
 canvas{display:block;position:relative;width:min(76%,280px);height:auto;touch-action:none;margin:-10px 0 12px;image-rendering:pixelated}
-#say{position:absolute;top:17px;left:50%;transform:translateX(-50%);border:2px solid var(--ink);border-radius:13px;background:#fffef8;padding:7px 14px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
-#say:empty{display:none}#say:after{content:"";position:absolute;bottom:-6px;left:39%;width:8px;height:8px;background:#fffef8;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#emoji{position:absolute;left:43%;top:6%;display:grid;place-items:center;width:clamp(40px,12vw,54px);aspect-ratio:1;transform:translateX(-50%);border:2px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:0 3px #6f42532b;font:clamp(24px,7vw,32px)/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;pointer-events:none}
+#emoji:empty{display:none}
+@media(prefers-reduced-motion:no-preference){#emoji{animation:pop .24s ease-out}}
+@keyframes pop{from{transform:translate(-50%,7px) scale(.78)}70%{transform:translate(-50%,-2px) scale(1.06)}}
 .stats{display:flex;gap:16px;margin:16px 23px}
 .stat{flex:1;font-size:13px;font-weight:600}
 b{float:right;font:600 14px ui-monospace,monospace}
@@ -31,11 +33,21 @@ button:disabled{color:#957c75;background:#f2e9dd;box-shadow:0 3px #cfbca6;border
 button svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 5px}
 footer{margin:20px 18px 16px;font-size:12px;color:var(--soft);line-height:1.8;text-align:center}
 #progress{font-weight:650;color:#783341}
+details{border-top:1px dashed var(--line);margin:12px 0 0;padding-top:8px;font-size:13px}
+summary{width:fit-content;margin:auto;cursor:pointer;font-weight:600}
+.moves,.prefs,fieldset{display:grid;gap:8px;grid-template-columns:1fr 1fr;text-align:left}
+.prefs,.moves{margin:10px auto 0;max-width:330px}
+.moves{margin-bottom:16px}
+fieldset{grid-column:1/-1;border:none;margin:0;padding:0}
+label{display:flex;align-items:center;gap:7px;cursor:pointer}
+fieldset label:last-child{grid-column:1/-1}
+input{margin:0;accent-color:var(--shadow);width:16px;height:16px}
+label:has(input:disabled){opacity:.55}
 @media(max-height:690px){canvas{width:min(63%,228px)}header{padding:12px 18px}.stats{margin:12px 18px}nav{margin-top:13px}footer{margin:14px 12px}body{padding:10px}}
 </style>
 <main>
 <header><h1>团子<small id="mood">初相识 · 很自在</small></h1><div id="love" aria-label="亲密度"><svg viewBox="0 0 11 10"><path d="M1 0H4V1H5V2H6V1H7V0H10V1H11V5H10V6H9V7H8V8H7V9H6V10H5V9H4V8H3V7H2V6H1V5H0V1H1Z"/></svg><span id="bond"></span></div></header>
-<figure><canvas width="240" height="264" aria-label="把鼠标移到团子身上或按住空格键，单击摸头。"></canvas><span id="say" role="status"></span></figure>
+<figure><canvas width="240" height="264" aria-label="把鼠标移到团子身上或按住空格键，单击摸头。"></canvas><span id="emoji" role="status"></span></figure>
 <section class="stats" aria-label="团子的状态">
 <div class="stat">饱腹<b id="foodN"></b><div class="track"><i id="food"></i></div></div>
 <div class="stat">精力<b id="energyN"></b><div class="track"><i id="energy"></i></div></div>
@@ -48,7 +60,24 @@ footer{margin:20px 18px 16px;font-size:12px;color:var(--soft);line-height:1.8;te
 <button id="rest"><svg viewBox="0 0 24 24"><path fill="#bda2ec" d="M13 2A10 10 0 1 0 22 14A9 9 0 0 1 13 2Z"/><path d="M18 3V8M15.5 5.5H20.5"/></svg><span id="sleepLabel">小睡</span></button>
 <button id="highFive" disabled><svg viewBox="0 0 24 24"><path d="M6 14Q12 5 18 14C24 21 17 22 12 20C7 22 0 21 6 14Z" fill="#ffc374"/><ellipse cx="4" cy="9" rx="2" ry="2.5"/><ellipse cx="9" cy="5" rx="2" ry="2.5"/><ellipse cx="15" cy="5" rx="2" ry="2.5"/><ellipse cx="20" cy="9" rx="2" ry="2.5"/></svg>击掌</button>
 </nav>
-<footer><div id="progress"></div>悬停打招呼，单击摸头。<span id="save">试玩进度仅保存在此浏览器。</span></footer>
+<footer><div id="progress"></div>悬停打招呼，单击摸头。<span id="save">试玩进度仅保存在此浏览器。</span>
+<details>
+<summary>小动作与陪伴设置</summary>
+<div class="moves">
+<button id="yawn">打哈欠</button>
+<button id="scratch">挠耳朵</button>
+</div>
+<div class="prefs">
+<label><input type="checkbox" id="emojiEnabled" checked>表情回应</label>
+<label><input type="checkbox" id="automatic" checked>自动活动</label>
+<fieldset aria-label="陪伴提醒">
+<label><input type="checkbox" id="greeting" checked>早晚问候</label>
+<label><input type="checkbox" id="hourly" checked>整点报时</label>
+<label><input type="checkbox" id="stretch" checked>每 45 分钟起身活动</label>
+</fieldset>
+</div>
+</details>
+</footer>
 </main>
 <script>
 
@@ -59,8 +88,8 @@ const elapsed=now=>Math.max(0,Math.floor((now-start)*0.03));
 function change(next,now){phase=next;start=now}
 function react(){
  const now=performance.now(),active=pointing||space;
- autoAt=now+22000
- if(active && autoClip){current='';autoClip=false;$('say').textContent=''}
+ if(active)autoAt=now+22000
+ if(active&&autoClip&&current!=='rest')finishClip(now)
  if(current)return;
  if(active && phase==='idle'){pose=0;change('greet',now)}
  else if(active && phase==='fade'){
@@ -76,7 +105,7 @@ function sample(e){
 }
 dog.onpointermove=sample;dog.onpointerdown=sample;dog.onpointerleave=()=>{pointing=false;react()};
 dog.onpointerup=e=>{if(e.pointerType!=='mouse'){pointing=false;react()}};
-window.onkeydown=e=>{if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){space=true;e.preventDefault();react()}};
+window.onkeydown=e=>{if(e.code==='Space'&&!e.target.closest('button,input,summary')){space=true;e.preventDefault();react()}};
 window.onkeyup=e=>{if(e.code==='Space'){space=false;react()}};
 window.onblur=()=>{pointing=false;space=false;react()};
 const clips=__CLIPS__, $=id=>document.getElementById(id);
@@ -85,9 +114,38 @@ try{
  const data=JSON.parse(localStorage.getItem(storeKey));
  if(data)for(const k in state)if(Number.isFinite(data[k]))state[k]=Math.min(100,Math.max(0,data[k]))
 }catch{}
-let autoClip=false,current='',since=0,noticeUntil=0,updateTime=0,saveTime=0,autoAt=22000;
+let autoClip=false,current='',following='',icon='',since=0,updateTime=0,saveTime=0,autoAt=16500;
+let apart=0,askCooldown=0,previous='',awake=0,lastGreeting=-1,lastChime=-1;
+const options=[...document.querySelectorAll('details input')],prefsKey='tuanzi.preview.preferences';
+try{
+ const prefs=JSON.parse(localStorage.getItem(prefsKey));
+ for(const box of options)if(typeof prefs?.[box.id]==='boolean')box.checked=prefs[box.id]
+}catch{}
+function configure(){
+ for(const box of options)if(box.closest('fieldset'))box.disabled=!$('automatic').checked
+ if(!$('automatic').checked&&autoClip)finishClip(performance.now())
+ if(!$('stretch').checked)awake=0
+}
+configure()
+for(const box of options)box.onchange=()=>{
+ configure()
+ try{localStorage.setItem(prefsKey,JSON.stringify(Object.fromEntries(options.map(b=>[b.id,b.checked]))))}catch{}
+}
 function save(){
  try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{$('save').textContent='本次进度只在页面打开时有效。'}
+}
+// The first pose of a pat is always the same. Its icon and next pose reveal the mood.
+const moods={
+ hungry:['肚子饿了','🦴','tilt'],sleepy:['有点困','💤','lie'],bored:['想找你玩','🎾','wave'],
+ missing:['想你了','🥺','wave'],close:['想贴贴','💕','tilt'],happy:['超开心','🤩','jump'],calm:['很自在','❤️','']
+}
+function mood(){
+ if(state.food<30)return 'hungry'
+ if(state.energy<25)return 'sleepy'
+ if(state.joy<45)return 'bored'
+ if(apart>=(state.bond>=30?180:300))return 'missing'
+ if(state.bond>=10&&apart<60)return 'close'
+ return state.joy>85?'happy':'calm'
 }
 function meters(){
  for(const k of Object.keys(state))state[k]=Math.min(100,Math.max(0,state[k]))
@@ -96,69 +154,136 @@ function meters(){
  }
  $('bond').textContent=state.bond+' / 100';
  const rank=state.bond>=60?'形影不离':state.bond>=30?'好搭档':state.bond>=10?'好朋友':'初相识'
- const mood=current==='rest'?'睡梦中':state.energy<25?'有点困':state.food<30?'肚子饿了':state.joy<45?'想找你玩':state.joy>85?'超开心':'很自在'
- $('mood').textContent=rank+' · '+mood
+ $('mood').textContent=rank+' · '+(current==='rest'?'睡梦中':moods[mood()][0])
  $('progress').textContent=state.bond<10?'再攒 '+(10-state.bond)+' 点亲密度，就能学会击掌。':'团子已经学会击掌啦！'
  $('highFive').disabled=state.bond<10;
  $('sleepLabel').textContent=current==='rest'?'叫醒':'小睡'
 }
-function startClip(name,message=''){
+function showIcon(now){
+ const delay=current==='ball'?1420:current==='feed'?700:0
+ const t=Math.max(0,now-since)-delay
+ const next=$('emojiEnabled').checked&&t>=0&&t<2100?icon:''
+ if($('emoji').textContent!==next)$('emoji').textContent=next
+}
+function startClip(name,emoji='',then='',automatic=false){
  const now=performance.now()
- autoClip=false;since=now;current=name;change('idle',now);autoAt=now+26000
- $('say').textContent=message;noticeUntil=now+1900;meters()
+ autoClip=automatic;since=now;current=name;following=then;icon=emoji
+ change('idle',now);showIcon(now);meters()
+}
+function finishClip(now){
+ current=following=icon='';autoClip=false
+ change('idle',now);showIcon(now);meters()
+ autoAt=now+20000+Math.random()*18000
 }
 function act(name){
- const was=state.bond
- if(current==='rest'&&(name==='pet'||name==='rest')) {startClip('wake','睡醒啦！');save();return}
- let message=''
- if(name==='pet'){state.joy+=6;state.bond+=2;message=was>=10?'最喜欢你啦！':'好舒服呀'}
- if(name==='feed'){
-   if(state.food>=95){startClip('tilt','肚子饱饱啦');return}
-   state.food+=24;state.joy+=4;state.energy+=3;state.bond+=3;message='咔嚓，真香！'
+ const [,emoji,then]=moods[mood()]
+ apart=askCooldown=0
+ if(current==='rest'&&(name==='pet'||name==='rest')){
+   startClip('wake',state.food<30?'🦴':'🥱');save();return
  }
- if(name==='ball'){
-   if(state.energy<12){startClip('lie','先睡一会儿吧');return}
-   if(state.food<6){startClip('tilt','想吃块饼干');return}
-   state.joy+=14;state.energy-=12;state.food-=6;state.bond+=5;message='球来了！'
+ switch(name){
+ case 'pet':
+   state.joy+=6;state.bond+=2;startClip('pet',emoji,then);break
+ case 'feed':
+   if(state.food>=95){startClip('tilt','😌');return}
+   state.food+=24;state.joy+=4;state.energy+=3;state.bond+=3;startClip('feed','😋');break
+ case 'ball':
+   if(state.energy<12){startClip('lie','💤');return}
+   if(state.food<6){startClip('tilt','🦴');return}
+   state.joy+=14;state.energy-=12;state.food-=6;state.bond+=5;startClip('ball','🤩');break
+ case 'rest':startClip('rest','💤');break
+ case 'highFive':
+   if(state.bond<10)return
+   state.joy+=5;state.bond+=2;startClip('highFive','✨');break
  }
- if(name==='rest')message='打个小盹…'
- if(name==='highFive'){
-   if(was<10)return;
-   state.joy+=5;state.bond+=2;message='啪！击掌！'
- }
- if(was<10&&state.bond>=10)message='学会击掌啦！'
- startClip(name,message);save()
+ save()
 }
 for(const name of ['pet','feed','ball','rest','highFive'])$(name).onclick=()=>act(name)
+for(const name of ['yawn','scratch'])$(name).onclick=()=>startClip(name)
 dog.onclick=e=>{if(e.detail>1)return;if(dog.style.cursor==='pointer'||e.detail===0)act('pet')}
 dog.ondblclick=()=>startClip('jump')
+function reminder(date){
+ const hour=date.getHours(),day=(date.getFullYear()*100+date.getMonth()+1)*100+date.getDate()
+ const slot=day*24+hour,morning=hour>=7&&hour<10
+ if(hour<7||hour>=22)awake=0
+ if($('greeting').checked&&(morning||hour===22)){
+   const key=day*2+(morning?0:1)
+   if(lastGreeting!==key){
+     lastGreeting=key;lastChime=slot
+     return morning?['wave','☀️','wake']:['yawn','🌙','rest']
+   }
+ }
+ if(hour<7||hour>=22)return
+ if(awake>=45*60){awake=0;lastChime=slot;return ['wake','🙆','wave']}
+ if($('hourly').checked&&date.getMinutes()===0&&lastChime!==slot){
+   lastChime=slot;return ['wave','⏰','']
+ }
+}
+function routine(hour){
+ if(state.energy<12)return ['rest','','']
+ if(state.energy<25)return ['yawn','','rest']
+ if(hour>=22||hour<7)return previous==='rest'||previous==='yawn'?['lie','','sit']:['yawn','','rest']
+ const feeling=mood()
+ if(askCooldown<=0){
+   if(feeling==='hungry')return ['tilt','🦴','sit']
+   if(feeling==='bored')return ['wave','🎾','tilt']
+   if(feeling==='missing')return ['wave','🥺','sit']
+ }
+ const choices=[['wake','','lie'],['sit','','tilt'],['lie','',''],['scratch','','']]
+ if(state.energy<55||hour>=20)choices.push(['yawn','','lie'])
+ if(state.energy>=45&&state.food>=30){
+   if(state.joy>=55)choices.push(['wave','','jump'])
+   if(feeling==='happy')choices.push(['jump','','wave'])
+   if(feeling==='close')choices.push(['highFive','💕',''])
+ }
+ const available=choices.filter(a=>a[0]!==previous)
+ return available[Math.floor(Math.random()*available.length)]
+}
 function activity(now){
- if(!updateTime) {updateTime=now;saveTime=now;autoAt=now+22000}
+ if(!updateTime){updateTime=saveTime=now;autoAt=now+16500}
  if(now-updateTime>=500){
    const dt=Math.min(1.5,(now-updateTime)/1000),nap=current==='rest';updateTime=now
-   state.energy+=nap?dt*1.8:-dt/480;state.food-=dt/(nap?900:360);if(!nap)state.joy-=dt/(state.food<25?180:720)
+   state.energy+=nap?dt*1.8:-dt/480;state.food-=dt/(nap?900:360)
+   if(!nap){
+     state.joy-=dt/(state.food<25?180:720)
+     if(!pointing&&!space)apart+=dt
+     askCooldown=Math.max(0,askCooldown-dt)
+     if($('automatic').checked&&$('stretch').checked)awake+=dt
+   }
    meters()
    if(now-saveTime>10000){saveTime=now;save()}
+   if($('automatic').checked&&!current&&phase==='idle'&&now-start>=2000){
+     const date=new Date(),due=reminder(date)
+     if(due)startClip(...due,true)
+     else if(now>=autoAt){
+       const plan=routine(date.getHours())
+       previous=plan[0];if(plan[1])askCooldown=180
+       startClip(...plan,true)
+     }
+   }
  }
- if(current==='ball' && now-since>550 && now-since<1350) $('say').style.visibility='hidden'
- else $('say').style.visibility='visible'
- if(now>=noticeUntil&&$('say').textContent)$('say').textContent=''
- if(!current&&phase==='idle'&&now>=autoAt){
-   const hour=new Date().getHours(),night=hour<7||hour>=22
-   const options=night?['wake','lie','sit','tilt']:['wake','wave','jump','sit','tilt']
-   const choice=state.energy<22?'lie':state.food<28?'tilt':options[Math.floor(Math.random()*options.length)]
-   startClip(choice,state.food<28?'有饼干吗？':'');autoClip=true
- }
+ showIcon(now)
  if(!current)return -1
  const a=clips[current],n=Math.max(0,Math.floor((now-since)/50))
  if(n<a.length)return a[n]
- if(current==='rest')return a[a.length-40+(n-a.length)%40]
- current='';change('idle',now);react();meters()
+ if(current==='rest'&&(!autoClip||now-since<45000))return a[40+(n-40)%(a.length-40)]
+ const next=current==='rest'?'wake':following
+ if(next){startClip(next,'','',autoClip);return clips[next][0]}
+ finishClip(now);react()
  return -1
 }
 window.addEventListener('pagehide',save)
 meters();save()
 
+let hiddenAt=0
+document.addEventListener('visibilitychange',()=>{
+ const now=performance.now()
+ if(document.hidden){hiddenAt=now;save()}
+ else if(hiddenAt){
+   const paused=now-hiddenAt
+   start+=paused;since+=paused;autoAt+=paused;updateTime=now;hiddenAt=0
+ }
+})
 function draw(now){
  let f=activity(now); const i=elapsed(now);
  if(f<0) {

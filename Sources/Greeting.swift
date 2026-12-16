@@ -1,5 +1,4 @@
 import Foundation
-import CoreGraphics
 
 /// An attention gesture, a pant and a tail wag have independent clocks.
 struct Greeting {
@@ -67,6 +66,9 @@ struct PugMotion: Hashable {
     let wag: Int
     let lids: Int
 }
+
+#if canImport(CoreGraphics)
+import CoreGraphics
 
 extension Pug {
     static func drawStanding(_ motion: PugMotion, in c: CGContext) {
@@ -248,6 +250,8 @@ struct Silhouette {
         return bitmap.data!.assumingMemoryBound(to:UInt8.self)[(row*w+col)*4+3] > 90
     }
 }
+
+#endif
 
 /// A stationary pointer stays attached while a breathing head or tail moves under it.
 struct HoverPointer {

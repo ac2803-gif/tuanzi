@@ -13,6 +13,36 @@ enum CareAction: String, CaseIterable {
     }
 }
 
+// A short performance. Only the first pose carries an emoji.
+struct Reaction {
+    let pose: Pose
+    let emoji: String
+    let then: Pose?
+
+    init(_ pose: Pose, _ emoji: String = "", then: Pose? = nil) {
+        self.pose = pose
+        self.emoji = emoji
+        self.then = then
+    }
+}
+
+enum Mood: String {
+    case hungry = "肚子饿了", sleepy = "有点困", bored = "想找你玩"
+    case missing = "想你了", close = "想贴贴", happy = "超开心", calm = "很自在"
+
+    var pat: Reaction {
+        switch self {
+        case .hungry: return Reaction(.pat,"🦴",then:.tilt)
+        case .sleepy: return Reaction(.pat,"💤",then:.lie)
+        case .bored: return Reaction(.pat,"🎾",then:.wave)
+        case .missing: return Reaction(.pat,"🥺",then:.wave)
+        case .close: return Reaction(.pat,"💕",then:.tilt)
+        case .happy: return Reaction(.pat,"🤩",then:.jump)
+        case .calm: return Reaction(.pat,"❤️")
+        }
+    }
+}
+
 // Only visible, running time affects needs. Bond is permanent.
 struct CareState: Codable, Equatable {
     var fullness = 65.0
@@ -23,12 +53,16 @@ struct CareState: Codable, Equatable {
     static let storageKey = "local.tuanzi.care.v1"
     var knowsTrick: Bool { bond >= 10 }
     var rank: String { bond >= 60 ? "形影不离" : bond >= 30 ? "好搭档" : knowsTrick ? "好朋友" : "初相识" }
-    var feeling: String {
-        if energy < 25 { return "有点困" }
-        if fullness < 30 { return "肚子饿了" }
-        if joy < 45 { return "想找你玩" }
-        return joy > 85 ? "超开心" : "很自在"
+    // Time since contact is session-local. Absence never costs bond.
+    func mood(apart: Double) -> Mood {
+        if fullness < 30 { return .hungry }
+        if energy < 25 { return .sleepy }
+        if joy < 45 { return .bored }
+        if apart >= (bond >= 30 ? 180 : 300) { return .missing }
+        if knowsTrick && apart < 60 { return .close }
+        return joy > 85 ? .happy : .calm
     }
+
     private mutating func clamp() {
         energy = max(0,min(100,energy))
         fullness = max(0,min(100,fullness))
@@ -54,47 +88,59 @@ struct CareState: Codable, Equatable {
         clamp()
     }
 
-    mutating func interact(_ action: CareAction) -> (pose:Pose, text:String) {
-        let known = knowsTrick
-        let response: (Pose,String)
+    mutating func interact(_ action: CareAction, apart: Double = 0) -> Reaction {
+        let response: Reaction
         switch action {
         case .pet:
+            // Let the tap reveal the need that existed before the pat.
+            response = mood(apart:apart).pat
             joy += 6; bond += 2
-            let lines = energy < 25 ? ["困困的…","靠一下嘛"] :
-                (known ? ["最喜欢你啦","再摸一下！","蹭蹭你"] : ["好舒服呀","再摸一下？","汪！"])
-            response = (.pat,lines.randomElement()!)
         case .feed:
-            guard fullness < 95 else { return (.tilt,"肚子饱饱啦") }
-            let hungry = fullness < 30
+            guard fullness < 95 else { return Reaction(.tilt,"😌") }
             fullness += 24; joy += 4; energy += 3; bond += 3
-            response = (.snack,hungry ? "刚好饿啦！" : "咔嚓，真香！")
+            response = Reaction(.snack,"😋")
         case .ball:
-            guard energy >= 12 else { return (.lie,"先睡一会儿吧") }
-            guard fullness >= 6 else { return (.tilt,"想吃块饼干") }
+            guard energy >= 12 else { return Reaction(.lie,"💤") }
+            guard fullness >= 6 else { return Reaction(.tilt,"🦴") }
             joy += 14; energy -= 12; fullness -= 6; bond += 5
-            response = (.fetch,["再扔一次！","接住啦！","还想玩！"].randomElement()!)
-        case .rest: response = (.curl,"打个小盹…")
+            response = Reaction(.fetch,"🤩")
+        case .rest: response = Reaction(.curl,"💤")
         case .highFive:
-            guard known else { return (.tilt,"再熟悉一点吧") }
+            guard knowsTrick else { return Reaction(.tilt,"🐾") }
             joy += 5; bond += 2
-            response = (.trick,["啪！击掌！","好搭档！"].randomElement()!)
+            response = Reaction(.trick,"✨")
         }
         interactions += 1
         clamp()
-        return (response.0,!known && knowsTrick ? "学会击掌啦！" : response.1)
+        return response
     }
 
-    // Select a short autonomous activity locally. A roll can be supplied for tests.
-    func decide(hour:Int, roaming:Bool, last:Pose?, roll:Int) -> Pose {
-        if energy < 22 { return .curl }
-        if fullness < 28 && last != .tilt { return .tilt }
-        var choices: [Pose] = [.stretch,.sit,.tilt,.lie,.smile,.wave]
-        if hour >= 22 || hour < 7 { choices += [.sleep,.curl,.curl,.lie] }
-        else if energy > 55 && joy > 55 { choices += [.jump,.stretch,.wave] }
-        if joy < 45 { choices += [.wave,.tilt,.wave] }
-        if knowsTrick { choices.append(.trick) }
-        if roaming && energy >= 35 { choices += [.walk,.walk] }
-        choices.removeAll { $0 == last }
+    func decide(hour: Int, roaming: Bool, last: Pose?, roll: Int,
+                apart: Double, canAsk: Bool) -> Reaction {
+        if energy < 12 { return Reaction(.curl) }
+        if energy < 25 { return Reaction(.yawn,then:.curl) }
+        if hour >= 22 || hour < 7 {
+            return last == .yawn || last == .curl ? Reaction(.lie,then:.sit) : Reaction(.yawn,then:.curl)
+        }
+        let feeling = mood(apart:apart)
+        if canAsk {
+            switch feeling {
+            case .hungry: return Reaction(.tilt,"🦴",then:.sit)
+            case .bored: return Reaction(.wave,"🎾",then:.tilt)
+            case .missing: return Reaction(.wave,"🥺",then:.sit)
+            default: break
+            }
+        }
+        var choices = [Reaction(.stretch,then:.lie), Reaction(.sit,then:.tilt), Reaction(.lie)]
+        choices.append(Reaction(.scratch))
+        if energy < 55 || hour >= 20 { choices.append(Reaction(.yawn,then:.lie)) }
+        if energy >= 45 && fullness >= 30 {
+            if roaming { choices.append(Reaction(.walk,then:.sit)) }
+            if joy >= 55 { choices.append(Reaction(.wave,then:.jump)) }
+            if feeling == .happy { choices.append(Reaction(.jump,then:.wave)) }
+            if feeling == .close { choices.append(Reaction(.trick,"💕")) }
+        }
+        choices.removeAll { $0.pose == last }
         return choices[roll % choices.count]
     }
 }

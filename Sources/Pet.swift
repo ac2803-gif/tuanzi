@@ -1,17 +1,16 @@
 import Foundation
 
 enum Pose: Int, CaseIterable {
-    case stand, smile, sit, tilt, wave, stretch, lie, sleep, curl, walk, jump, held, pat, snack, fetch, trick
+    case stand, smile, sit, tilt, wave, stretch, lie, sleep, curl, walk, jump, yawn, scratch, held, pat, snack, fetch, trick
     var title: String {
-        ["站好","眯眼笑","坐下","歪头","招手","伸懒腰","趴下","趴睡","蜷睡","散步","跳一跳","被抱起","摸摸头","喂饼干","玩球","击掌"][rawValue]
+        ["站好","眯眼笑","坐下","歪头","招手","伸懒腰","趴下","趴睡","蜷睡","散步","跳一跳","打哈欠","挠耳朵","被抱起","摸摸头","喂饼干","玩球","击掌"][rawValue]
     }
 
     var length: Double {
-        [16.5,1.5,4,3,2.5,2.6,4,9,10,4.8,1.24,1.5,1.8,2.6,2.5,2.1][rawValue]
+        [16.5,1.5,4,3,2.5,2.6,4,9,10,4.8,1.24,2.9,2.9,1.5,1.8,2.6,2.5,2.1][rawValue]
     }
 
-    // Each keyframe is a separate pose, indexed in reading order on the sheet.
-    // Frame 16 is the original, user-selected standing drawing.
+    // Frames 0–15 come from the sheet, 16 is the original standing drawing.
     func frame(_ t: Double) -> Int {
         switch self {
         case .stand: return t.truncatingRemainder(dividingBy:3.7) > 3.54 ? 4 : 16
@@ -37,13 +36,15 @@ enum Pose: Int, CaseIterable {
         case .wave: return t < 0.2 || t > 2.18 || (0.96..<1.26).contains(t) ? 5 : 7
         case .stretch: return t < 0.2 ? 12 : (t < 1.95 ? 8 : (t < 2.36 ? 9 : 12))
         case .lie: return t < 0.23 ? 12 : 9
-        case .sleep: return t < 0.23 ? 12 : (t < 1.1 ? 9 : 10)
-        case .curl: return t < 0.23 ? 12 : (t < 1.1 ? 9 : (t < 2.0 ? 10 : 11))
+        case .sleep: return t < 0.23 ? 12 : (t < 1.1 ? 9 : Fidget.sleeping.frame(t))
+        case .curl: return t < 0.23 ? 12 : (t < 1.1 ? 9 : (t < 2.0 ? 10 : Fidget.curled.frame(t)))
         case .jump:
             if t < 0.2 { return 12 }
             if t < 0.41 { return 13 }
             if t < 0.8 { return 14 }
             return t < 0.98 ? 12 : 16
+        case .yawn: return Fidget.yawn.frame(t)
+        case .scratch: return Fidget.scratch.frame(t)
         case .held: return 15
         }
     }
@@ -68,22 +69,29 @@ struct Pet {
     private var duration = Pose.stand.length
     var care = CareState()
     private var previous: Pose?
-    private var words = ""
-    var line: String {
+    var companion = Companion()
+    private var apart = 0.0
+    private var askCooldown = 0.0
+    private var following: Reaction?
+    private var symbol = ""
+    var mood: Mood { care.mood(apart:apart) }
+    var emoji: String {
+        // Let the ball clear the space above the dog before reacting.
         let delay = pose == .fetch ? 1.42 : (pose == .snack ? 0.7 : 0)
-        return (delay..<(delay+2.1)).contains(elapsed) ? words : ""
+        return (delay..<(delay+2.1)).contains(elapsed) ? symbol : ""
     }
-    var decoration: Decoration? { Decoration(pose,elapsed) }
-    mutating func interact(_ action:CareAction) {
+
+    mutating func interact(_ action: CareAction) {
         if asleep && (action == .rest || action == .pet) {
-            request(.stretch)
-            words = "睡醒啦！"
-            return
+            perform(Reaction(.stretch,care.fullness < 30 ? "🦴" : "🥱"),manual:true)
+        } else {
+            let reaction = care.interact(action,apart:apart)
+            perform(reaction,manual:true,hold:action == .rest)
         }
-        let reaction = care.interact(action)
-        request(reaction.pose,hold:action == .rest)
-        words = reaction.text
+        apart = 0
+        askCooldown = 0
     }
+
     // Cursor play is opt-in. Use a wider start threshold than stop threshold
     // so small movements over the muzzle do not keep starting a new walk.
     private(set) var chasing = false
@@ -102,7 +110,11 @@ struct Pet {
         facing = offset < 0 ? -1 : 1
     }
     var roaming = true
-    var automatic = false
+    var automatic = false {
+        didSet {
+            if !automatic && !manual && pose != .stand { play(.stand) }
+        }
+    }
     private(set) var greeting = Greeting()
     private var manual = false
     var motion: PugMotion? { pose == .stand ? greeting.key : nil }
@@ -116,7 +128,8 @@ struct Pet {
 
     mutating func play(_ next: Pose, hold: Bool = false) {
         manual = false
-        words = ""
+        following = nil
+        symbol = ""
         chasing = false
         greeting = Greeting()
         pose = next
@@ -124,10 +137,51 @@ struct Pet {
         duration = hold ? .infinity : next.length
     }
     mutating func reverse() { facing = -facing }
-    mutating func tick(_ dt: Double, hovering: Bool = false) -> Double {
+
+    private mutating func perform(_ reaction: Reaction, manual: Bool = false, hold: Bool = false) {
+        play(reaction.pose,hold:hold)
+        self.manual = manual
+        symbol = reaction.emoji
+        following = reaction.then.map { Reaction($0) }
+        if asleep && !manual { duration = 45 }
+    }
+
+    private mutating func explore(hour: Int, cursorOffset: Double?) {
+        let reaction = care.decide(hour:hour,roaming:roaming,last:previous,
+                                   roll:Int.random(in:0..<10_000),apart:apart,canAsk:askCooldown <= 0)
+        previous = reaction.pose
+        if !reaction.emoji.isEmpty {
+            askCooldown = 180
+            // Take a single short walk towards the user, never chase a moving target.
+            if mood == .missing && roaming && care.energy >= 45,
+               let offset = cursorOffset, abs(offset) > 160 {
+                facing = offset < 0 ? -1 : 1
+                play(.walk)
+                duration = min(duration,(abs(offset)-110)/Self.speed)
+                following = reaction
+                return
+            }
+        }
+        if reaction.pose == .walk && Bool.random() { reverse() }
+        perform(reaction)
+    }
+
+    private static let speed = 92.0
+    mutating func tick(_ dt: Double, hovering: Bool = false, cursorOffset: Double? = nil,
+                       now: Date = Date()) -> Double {
         care.advance(seconds:dt,sleeping:asleep)
-        if hovering && !manual && pose != .stand && pose != .jump && pose != .held {
+        if !asleep {
+            if !hovering { apart += dt }
+            askCooldown = max(0,askCooldown-dt)
+        }
+        if hovering && !manual && !asleep && pose != .stand && pose != .jump && pose != .held {
             play(.stand)
+        }
+        let available = pose == .stand && elapsed >= 2 && !hovering && greeting.energy == 0
+        if automatic && !asleep,
+           let reminder = companion.advance(dt,available:available,now:now) {
+            perform(reminder)
+            return 0
         }
         if pose == .stand {
             greeting.advance(dt,inside:hovering)
@@ -137,19 +191,14 @@ struct Pet {
             }
             if !automatic { return 0 }
         }
-        let delta = pose == .walk ? min(dt,max(0,duration-elapsed)) * 92 * Double(facing) : 0
+        let delta = pose == .walk ? min(dt,max(0,duration-elapsed)) * Self.speed * Double(facing) : 0
         elapsed += dt
         if elapsed >= duration {
-            if !automatic { play(.stand,hold:true) }
+            if let next = following {
+                perform(next,manual:manual)
+            } else if !automatic { play(.stand) }
             else if pose == .stand {
-                let next = care.decide(hour:Calendar.current.component(.hour,from:Date()),
-                                       roaming:roaming,last:previous,roll:Int.random(in:0..<10_000))
-                previous = next
-                if next == .walk && Bool.random() { reverse() }
-                play(next)
-                if asleep { duration = 24 }
-                if next == .tilt && care.fullness < 28 { words = "有饼干吗？" }
-                if next == .wave && care.joy < 45 { words = "玩会儿球吗？" }
+                explore(hour:Calendar.current.component(.hour,from:now),cursorOffset:cursorOffset)
             } else if asleep { play(.stretch) }
             else { play(.stand); duration = Double.random(in:20...38) }
         }
